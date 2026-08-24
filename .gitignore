@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+venv/
+.venv/
+
+# Env / secrets
+.env
+*.pem
+
+# Data / generated index (large binary files, regenerate via ingest.py)
+backend/app/data/*.pdf
+backend/app/data/index/
+
+# OS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/

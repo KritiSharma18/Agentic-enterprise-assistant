@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agentic Enterprise Assistant · IT Service Desk</title>
+<style>
+  :root {
+    --ink: #10151c;
+    --panel: #161c26;
+    --panel-2: #1d2430;
+    --line: #2a3242;
+    --text: #e7ebf1;
+    --muted: #8b95a7;
+    --accent: #4fd1c5;
+    --accent-dim: #2b6f68;
+    --action: #f2a154;
+    --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+    --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--sans);
+    height: 100vh;
+    display: flex;
+  }
+  /* Sidebar: ticket-queue aesthetic */
+  aside {
+    width: 260px;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .brand .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .brand h1 {
+    font-size: 17px;
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .domain-pill {
+    align-self: flex-start;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border: 1px solid var(--accent-dim);
+    color: var(--accent);
+    border-radius: 3px;
+    letter-spacing: 0.06em;
+  }
+  .tool-list { display: flex; flex-direction: column; gap: 2px; }
+  .tool-list .heading {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+  .tool-item {
+    font-size: 13px;
+    color: var(--muted);
+    padding: 7px 8px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tool-item::before {
+    content: "";
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    flex-shrink: 0;
+  }
+  .status-box {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    line-height: 1.7;
+  }
+  .status-box .dot { color: var(--accent); }
+
+  /* Main chat column */
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  header.topbar {
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  header.topbar h2 { font-size: 14px; font-weight: 500; margin: 0; color: var(--muted); }
+  header.topbar .badge {
+    font-family: var(--mono); font-size: 10px; color: var(--action);
+    border: 1px solid #4a3420; padding: 3px 8px; border-radius: 3px;
+  }
+
+  #log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .msg { max-width: 720px; display: flex; flex-direction: column; gap: 6px; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.assistant { align-self: flex-start; }
+  .bubble {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+  .msg.user .bubble { background: var(--accent-dim); color: #eafffb; border-bottom-right-radius: 2px; }
+  .msg.assistant .bubble { background: var(--panel-2); border: 1px solid var(--line); border-bottom-left-radius: 2px; }
+  .role-label {
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+
+  .citations { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .citation {
+    font-family: var(--mono); font-size: 10.5px; color: var(--accent);
+    border: 1px solid var(--accent-dim); padding: 2px 7px; border-radius: 3px;
+  }
+
+  .action-card {
+    border: 1px solid #4a3420;
+    background: #1f1a12;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #f2c98e;
+    max-width: 720px;
+  }
+  .action-card .action-head {
+    display: flex; justify-content: space-between; color: var(--action);
+    margin-bottom: 6px; font-weight: 600;
+  }
+  .action-card pre { margin: 0; white-space: pre-wrap; color: #d9c4a0; }
+
+  #composer {
+    border-top: 1px solid var(--line);
+    padding: 16px 28px 22px;
+    display: flex;
+    gap: 10px;
+  }
+  #composer textarea {
+    flex: 1;
+    resize: none;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 12px 14px;
+    height: 46px;
+    outline: none;
+  }
+  #composer textarea:focus { border-color: var(--accent-dim); }
+  #composer button {
+    background: var(--accent);
+    color: #08201d;
+    border: none;
+    border-radius: 8px;
+    padding: 0 22px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  #composer button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .empty-hint {
+    margin: auto;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13.5px;
+    max-width: 420px;
+    line-height: 1.6;
+  }
+  .empty-hint .eg {
+    display: inline-block;
+    margin: 4px 6px 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    border: 1px solid var(--line);
+    padding: 4px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <span class="tag">Kshitij 2026 · NLP Challenge</span>
+    <h1>Agentic Enterprise Assistant</h1>
+    <span class="domain-pill">IT Service Desk</span>
+  </div>
+
+  <div class="tool-list">
+    <div class="heading">Available Actions</div>
+    <div class="tool-item">create_ticket</div>
+    <div class="tool-item">request_software</div>
+    <div class="tool-item">schedule_meeting</div>
+    <div class="tool-item">check_ticket_status</div>
+    <div class="tool-item">reset_password</div>
+  </div>
+
+  <div class="tool-list">
+    <div class="heading">Knowledge Base</div>
+    <div class="tool-item">HCLTech Annual Report 2024–25</div>
+  </div>
+
+  <div class="status-box" id="statusBox">
+    <span class="dot">●</span> connecting to backend…
+  </div>
+</aside>
+
+<main>
+  <header class="topbar">
+    <h2>Employee Chat</h2>
+    <span class="badge">MOCK EXECUTION MODE</span>
+  </header>
+
+  <div id="log">
+    <div class="empty-hint" id="emptyHint">
+      Ask about the HCLTech Annual Report, or ask the assistant to take an action.
+      <div>
+        <span class="eg" data-q="What is the revenue growth mentioned in the report?">revenue growth?</span>
+        <span class="eg" data-q="My laptop won't connect to the VPN, please file a ticket.">file a VPN ticket</span>
+        <span class="eg" data-q="Schedule a meeting with HR to discuss my leave policy.">schedule HR meeting</span>
+      </div>
+    </div>
+  </div>
+
+  <form id="composer">
+    <textarea id="input" placeholder="Describe your issue or ask a question…" rows="1"></textarea>
+    <button id="send" type="submit">Send</button>
+  </form>
+</main>
+
+<script>
+const API_BASE = window.API_BASE || "http://localhost:8000/api";
+const log = document.getElementById("log");
+const emptyHint = document.getElementById("emptyHint");
+const form = document.getElementById("composer");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+const statusBox = document.getElementById("statusBox");
+
+let history = [];
+
+async function checkStatus() {
+  try {
+    const res = await fetch(`${API_BASE}/status`);
+    const data = await res.json();
+    statusBox.innerHTML = data.index_loaded
+      ? `<span class="dot">●</span> index loaded · ${data.available_tools.length} tools online`
+      : `<span class="dot" style="color:#f2a154">●</span> backend up · report not ingested yet`;
+  } catch (e) {
+    statusBox.innerHTML = `<span class="dot" style="color:#e05a5a">●</span> backend unreachable`;
+  }
+}
+checkStatus();
+
+document.querySelectorAll(".eg").forEach(el => {
+  el.addEventListener("click", () => {
+    input.value = el.dataset.q;
+    form.requestSubmit();
+  });
+});
+
+function addMessage(role, text) {
+  emptyHint.remove();
+  const wrap = document.createElement("div");
+  wrap.className = `msg ${role}`;
+  wrap.innerHTML = `
+    <span class="role-label">${role === "user" ? "You" : "Assistant"}</span>
+    <div class="bubble"></div>
+  `;
+  wrap.querySelector(".bubble").textContent = text;
+  log.appendChild(wrap);
+  log.scrollTop = log.scrollHeight;
+  return wrap;
+}
+
+function addCitations(wrap, citations) {
+  if (!citations || citations.length === 0) return;
+  const seen = new Set();
+  const el = document.createElement("div");
+  el.className = "citations";
+  citations.forEach(c => {
+    const key = `${c.source}-${c.page}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const tag = document.createElement("span");
+    tag.className = "citation";
+    tag.textContent = `p. ${c.page}`;
+    el.appendChild(tag);
+  });
+  wrap.appendChild(el);
+}
+
+function addActions(actions) {
+  actions.forEach(a => {
+    const card = document.createElement("div");
+    card.className = "action-card";
+    card.innerHTML = `
+      <div class="action-head"><span>⚙ ${a.tool}</span><span>#${a.result.reference_id}</span></div>
+      <pre>${JSON.stringify(a.result, null, 2)}</pre>
+    `;
+    log.appendChild(card);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const query = input.value.trim();
+  if (!query) return;
+  input.value = "";
+  sendBtn.disabled = true;
+
+  addMessage("user", query);
+  const loadingWrap = addMessage("assistant", "thinking…");
+
+  try {
+    const res = await fetch(`${API_BASE}/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, history }),
+    });
+    const data = await res.json();
+
+    loadingWrap.querySelector(".bubble").textContent = data.answer || "(no response text — see action below)";
+    addCitations(loadingWrap, data.citations);
+    addActions(data.actions || []);
+
+    history.push({ role: "user", content: query });
+    history.push({ role: "assistant", content: data.answer || "" });
+  } catch (err) {
+    loadingWrap.querySelector(".bubble").textContent = `Error contacting backend: ${err.message}`;
+  } finally {
+    sendBtn.disabled = false;
+  }
+});
+
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
+</script>
+
+</body>
+</html>
