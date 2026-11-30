@@ -1,10 +1,9 @@
 """
 Agent Tools — IT Service Desk domain
 -------------------------------------
-Defines the function-calling schema (Anthropic tool-use format) for mock
-enterprise actions. 'Execution' means producing a valid, structured JSON
-payload for the action — no live backend/API call is required per the
-problem statement.
+Defines the function-calling schemas for mock enterprise actions (converted to
+Gemini format in orchestrator.py). "Execution" means returning a structured JSON
+result; no live backend is called.
 """
 
 TOOLS = [
