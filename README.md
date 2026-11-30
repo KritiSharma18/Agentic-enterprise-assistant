@@ -1,6 +1,6 @@
 # Agentic Enterprise Assistant
 
-**Live demo:** https://agentic-enterprise-assistant-d936nxcjn7zpjpkw5utlyj.streamlit.app/
+**Live demo:** [https://agentic-enterprise-assistant-d936nxcjn7zpjpkw5utlyj.streamlit.app/](https://agentic-enterprise-assistant-d936nxcjn7zpjpkw5utlyj.streamlit.app/)
 
 An IT Service Desk assistant that combines Retrieval-Augmented Generation (RAG)
 over the ITC Annual Report 2025 with LLM function calling for mock actions
