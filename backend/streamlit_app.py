@@ -19,11 +19,11 @@ from app.agent.orchestrator import AgentOrchestrator  # noqa: E402
 
 st.set_page_config(
     page_title="Agentic Enterprise Assistant",
-    page_icon="🧭",
+   
     layout="centered",
 )
 
-st.title("🧭 Agentic Enterprise Assistant")
+st.title(" Agentic Enterprise Assistant")
 st.caption(
     "RAG over a company annual report + function-calling for mock IT Service "
     "Desk actions (tickets, meetings, password resets)."
