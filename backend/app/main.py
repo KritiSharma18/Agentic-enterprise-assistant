@@ -4,8 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import router
 
 app = FastAPI(
-    title="HCLTech Agentic Enterprise Assistant",
-    description="RAG + Function-Calling assistant for IT Service Desk automation (Kshitij 2026 NLP Challenge)",
+    title="Agentic Enterprise Assistant",
+    description="RAG + Function-Calling assistant for IT Service Desk automation",
     version="1.0.0",
 )
 
