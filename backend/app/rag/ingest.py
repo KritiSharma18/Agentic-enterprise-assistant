@@ -1,12 +1,12 @@
 """
 RAG Ingestion Pipeline
 -----------------------
-Ingests the HCLTech Annual Integrated Report (PDF) into a FAISS vector store.
+Ingests a company annual report (PDF) into a FAISS vector store.
 Every chunk retains its source page number so that answers can be cited
-back to a specific page, as required by the "Chat with PDF" judging test.
+back to a specific page.
 
 Usage:
-    python -m app.rag.ingest --pdf data/hcltech_annual_report_2024_25.pdf
+    python -m app.rag.ingest --pdf app/data/itc_annual_report_2025.pdf
 """
 import argparse
 import json
@@ -106,7 +106,7 @@ def build_index(pdf_path: str, source_name: str | None = None) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Ingest a PDF into the FAISS vector store")
-    parser.add_argument("--pdf", required=True, help="Path to the HCLTech annual report PDF")
+    parser.add_argument("--pdf", required=True, help="Path to the annual report PDF")
     parser.add_argument("--source-name", default=None, help="Display name for citations")
     args = parser.parse_args()
     build_index(args.pdf, args.source_name)
