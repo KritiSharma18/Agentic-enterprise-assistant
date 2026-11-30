@@ -1,116 +1,92 @@
-# HCLTech Agentic Enterprise Assistant
+# Agentic Enterprise Assistant
 
-A GenAI-powered "Agentic Enterprise Assistant" built for the **Kshitij 2026 NLP
-Challenge**. It combines Retrieval-Augmented Generation over the HCLTech
-Annual Integrated Report with function calling for mock IT Service Desk
-actions (ticket filing, software requests, meeting scheduling, password
-resets, ticket status checks).
+An IT Service Desk assistant that combines Retrieval-Augmented Generation (RAG)
+over the ITC Annual Report 2025 with LLM function calling for mock actions
+(tickets, software requests, meetings, password resets, ticket status).
 
 ## What it does
 
-- **Answers questions** about the HCLTech Annual Report, citing the page
-  number each fact came from.
-- **Takes action** on employee requests — "file a ticket for my broken VPN",
-  "schedule a meeting with HR" — by calling structured tools and returning
-  valid JSON, no live backend integration required.
-- **Handles mixed requests** in one turn (an informational question plus an
-  action) via a single Claude-driven orchestrator.
+- **Answers questions** about the report, with page numbers.
+- **Takes action** on requests such as "file a ticket for my broken VPN" by
+  returning structured JSON. Actions are mocked; no live system is called.
+- **Handles mixed requests** (a question plus an action) in one Gemini call.
+
+## How it works
+
+1. The report is split into page-tagged chunks (800 characters, 150 overlap),
+   embedded with `all-MiniLM-L6-v2` and stored in a FAISS index.
+2. For each query, the top 4 chunks are retrieved.
+3. The chunks, query, chat history and tool schemas go to Gemini
+   (`gemini-3.6-flash`).
+4. Any tool call is run by a mock executor. The app returns the answer,
+   retrieved pages and actions.
 
 ## Project structure
 
 ```
-hcltech-agentic-assistant/
-├── backend/
-│   ├── app/
-│   │   ├── rag/            # PDF ingestion + FAISS retriever
-│   │   ├── agent/          # tool schemas + orchestrator (RAG + function calling)
-│   │   ├── api/            # FastAPI routes
-│   │   ├── core/           # config
-│   │   └── data/           # place the HCLTech PDF + generated index here
-│   ├── requirements.txt
-│   └── app/main.py
-├── frontend/
-│   └── index.html          # single-file chat dashboard
-├── docs/
-│   ├── architecture.md      # data flow + tech choices
-│   └── preliminary-submission.md
-├── tests/
-│   ├── test_tools.py
-│   └── test_ingest.py
-└── README.md
+backend/
+  app/rag/            PDF ingestion and FAISS retriever
+  app/agent/          tool schemas and orchestrator
+  app/api/            FastAPI routes
+  app/core/           config
+  app/data/           pre-built index
+  app/main.py         FastAPI app
+  streamlit_app.py    Streamlit demo
+frontend/index.html   HTML chat UI (uses the FastAPI backend)
+docs/architecture.md
+tests/
 ```
 
 ## Setup
 
-### 1. Install backend dependencies
+A pre-built index is included, so ingestion is not needed.
 
 ```bash
 cd backend
-pip install -r requirements.txt
+pip install -r requirements.txt streamlit
+export GEMINI_API_KEY=your_key      # PowerShell: $env:GEMINI_API_KEY="your_key"
 ```
 
-### 2. Get the mandatory dataset
-
-Download the HCLTech Annual Integrated Report (2024-25) from
-[HCLTech Investor Relations](https://www.hcltech.com/corporate/hcltech-annual-report-2024-25)
-and save it as `backend/app/data/hcltech_annual_report_2024_25.pdf`.
-See `backend/app/data/README.md` for details.
-
-### 3. Build the vector index
+**Streamlit demo** (put the key in `.streamlit/secrets.toml` if deploying):
 
 ```bash
-cd backend
-python -m app.rag.ingest --pdf app/data/hcltech_annual_report_2024_25.pdf
+streamlit run streamlit_app.py
 ```
 
-### 4. Set your Anthropic API key
+**FastAPI + HTML UI:**
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-```
-
-### 5. Run the backend
-
-```bash
-cd backend
 uvicorn app.main:app --reload --port 8000
 ```
 
-### 6. Open the frontend
+Then open `frontend/index.html` in a browser.
 
-Open `frontend/index.html` directly in a browser (it talks to
-`http://localhost:8000/api` by default). For a quick local server:
+## Rebuilding the index (optional)
 
-```bash
-cd frontend
-python -m http.server 5500
-```
+See `backend/app/data/README.md`.
 
-## Running tests
+## Tests
+
+From the repository root:
 
 ```bash
 pip install pytest
 python -m pytest tests/ -v
 ```
 
-All 8 tests cover tool-schema validity, mock action execution, and the PDF
-chunking logic (no API key or network access required).
+8 tests cover tool schemas, mock execution and chunking. They need no API key.
 
 ## Example queries
 
-- "What is HCLTech's revenue growth this year?" → RAG answer with page citation
-- "My laptop won't connect to the VPN, please file a ticket" → `create_ticket` action
-- "Schedule a meeting with HR to discuss my leave policy" → `schedule_meeting` action
-- "What are the key risks mentioned on page 45?" → RAG answer, direct page lookup
+- "What is the revenue growth mentioned in the report?"
+- "My laptop won't connect to the VPN, please file a ticket"
+- "Schedule a meeting with HR to discuss my leave policy"
 
-## Notes
+## Limitations
 
-- `Execution` for actions means generating a valid structured JSON payload
-  (per the challenge's problem statement) — no live production server is
-  called.
-- The embedding model (`all-MiniLM-L6-v2`) was deliberately chosen to be
-  small and CPU-only so the project runs on a standard laptop.
-
-## License
-
-Built for the Kshitij 2026 NLP Challenge (Language Wizards) at IIT Kharagpur.
+- One model call per query: tool results are not sent back to the model.
+- Retrieval runs on every query, including action-only ones.
+- Listed pages are all retrieved pages, not only those used in the answer.
+- No lookup by page number.
+- Ticket status is always "In Progress".
+- Retrieval quality has not been formally evaluated.
